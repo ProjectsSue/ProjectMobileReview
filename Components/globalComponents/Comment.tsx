@@ -16,7 +16,7 @@ const Comment = (props) => {
         multiline
         rows={10}
         maxLength={2000}
-        onChangeText={text => props.textUpdateHanlder(text)}
+        onChangeText={props.onCommentTextChange}
         value={props.commentText}
         placeholder={I18n.t(currentCategory+'.reviewForm.reviewPlaceholder')}
         style={[{padding: 10}, baseStyles.darkerBackground, baseStyles.inputForm]}
@@ -27,15 +27,14 @@ const Comment = (props) => {
 
 Comment.propTypes = {
   commentText: PropTypes.string,
-  textUpdateHanlder: PropTypes.func
+  onCommentTextChange: PropTypes.func
 };
 
 const styles = StyleSheet.create({
   comment: {
-    padding: 10,
     marginVertical: 10,
     width: '100%',
-  },  
+  },
 });
 
 export default Comment;

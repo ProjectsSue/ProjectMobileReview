@@ -1,6 +1,7 @@
 export const en = {
   review: 'review',
   score: 'score',
+  scoreHint: 'Tap a star. The left half counts as half a star. Tap the same spot again to clear it.',
   bookAddReviewButton: 'Write your Review',
   book: {
     navbar: 'Books',
@@ -79,5 +80,7 @@ export const en = {
   editProfile: 'Edit Profile',
   profileEditor: 'Profile Editor',
   spoilersFilter: 'Show Spoilers',
+  seeMore: 'See more',
+  seeLess: 'See less',
   search: 'Search...',
 }

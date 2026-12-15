@@ -1,6 +1,7 @@
 export const es = {
   review: 'comentario',
   score: 'puntuación',
+  scoreHint: 'Toca una estrella. La mitad izquierda cuenta como media. Toca otra vez la misma para quitarla.',
   bookAddReviewButton: 'Escribe tu Comentario',
   book: {
     navbar: 'Libros',
@@ -79,5 +80,7 @@ export const es = {
   editProfile: 'Editar Perfil',
   profileEditor: 'Editor de Perfil',
   spoilersFilter: 'Mostrar Spoilers',
+  seeMore: 'Ver más',
+  seeLess: 'Ver menos',
   search: 'Buscar...',
 }

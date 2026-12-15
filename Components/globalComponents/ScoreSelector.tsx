@@ -1,77 +1,41 @@
-import React, { useContext, useState } from 'react';
-import { View, StyleSheet, TextInput } from 'react-native';
-import PieChart from 'react-native-pie-chart'
-import baseStyles from '../../baseStyles';
-import PropTypes from 'prop-types'; 
-import { CategoryContext } from '../../appContexts';
+import React from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import I18n from '../../locales';
 import cssConsts from '../../cssConsts';
+import StarScore, { clampScore, formatStarLabel } from './StarScore';
 
-const ScoreSelector = (props) => {
-  const currentCategory = useContext(CategoryContext).currentCategory;
-
-  const handleScoreChange = (newScore: string) => {
-    if (Number(newScore) > 100) {
-      props.scoreUpdateHanlder(100);
-      return;
-    }
-    if (isNaN(Number(newScore)) || Number(newScore) < 0){
-      props.scoreUpdateHanlder(0);
-      return;
-    }
-    props.scoreUpdateHanlder(Number(newScore));
-  };
-  const sliceColor=[cssConsts[currentCategory+'Color'], cssConsts.darkerColor];
+const ScoreSelector = ({ score, onScoreChange }: { score: string | number, onScoreChange: (score: number) => void }) => {
+  const hasScore = clampScore(score) > 0;
 
   return (
     <View style={styles.container}>
-      <PieChart
-        series={[props.score, 100 - props.score]}
-        sliceColor={sliceColor}
-        coverRadius={0.8}
-        coverFill={cssConsts.whiterColor} 
-        widthAndHeight={100}/>
-      <TextInput style={styles.scoreText}
-        onChangeText={text => handleScoreChange(text)}>
-        {props.score}
-      </TextInput>
+      <StarScore score={score} onScoreChange={onScoreChange} size={40} />
+      <Text style={styles.value}>
+        {hasScore ? `${formatStarLabel(score)} / 5` : '0 / 5'}
+      </Text>
+      <Text style={styles.hint}>{I18n.t('scoreHint')}</Text>
     </View>
   );
 };
 
-ScoreSelector.propTypes = {
-  score: PropTypes.string,
-  scoreUpdateHanlder: PropTypes.func
-};
-
 const styles = StyleSheet.create({
   container: {
-    height: 100,
-    width: 100,
+    alignItems: 'center',
+    marginTop: 24,
+    marginBottom: 20,
+  },
+  value: {
     marginTop: 10,
-    marginBottom: 100,
+    fontSize: 18,
+    fontWeight: '700',
+    color: cssConsts.mutedColor,
   },
-  scoreContainer: {
-    width: '80%',
-    height: '80%',
-    borderRadius: 100,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#f7f7f7',
-  },
-  scoreThumb: {
-    width: '100%',
-    height: '100%',
-    borderRadius: 100,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: 'black',
-  },
-  scoreText: {
-    position: 'absolute',
-    top: 38,
-    left: 38,
-    fontSize: 16,
+  hint: {
+    marginTop: 4,
+    fontSize: 12,
+    color: cssConsts.hintColor,
     textAlign: 'center',
+    paddingHorizontal: 24,
   },
 });
 

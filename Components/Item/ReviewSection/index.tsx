@@ -5,13 +5,13 @@ import baseStyles from '../../../baseStyles'
 import ReviewCard from './ReviewCard';
 
 const ReviewSection = (props) => {
-    const InfoListText = props.reviews.map(review => (
+    const reviewCards = props.reviews.map(review => (
       <ReviewCard key={review['id']} review={review} navigation={props.navigation}/>
   ));
 
   return (
     <View style={[baseStyles.whiterBackground, baseStyles.alignCenter]}>
-      {InfoListText}
+      {reviewCards}
     </View>
   );
 }
