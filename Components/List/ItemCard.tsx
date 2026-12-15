@@ -1,15 +1,22 @@
 import { View, Image, StyleSheet, Text, TouchableOpacity } from 'react-native';
-import React from 'react';
+import React, { useContext } from 'react';
 import PropTypes from 'prop-types';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import baseStyles from '../../baseStyles';
+import { CategoryContext } from '../../appContexts';
+import cssConsts from '../../cssConsts';
+import { formatStarLabel } from '../globalComponents/StarScore';
 
 
 const ItemCard = (props) => {
+  const category = useContext(CategoryContext)?.currentCategory;
+  const hasScore = props.commentsCount > 0;
+  const starColor = hasScore ? (cssConsts[`${category}Color`] ?? '#E6A23C') : cssConsts.quietColor;
+
   return ( 
     <TouchableOpacity style={[styles.container, baseStyles.softBackground]}
-          onPress={() => props.navigation.navigate('Item', {itemId: props.id})}
-          onLongPress={() => props.navigation.navigate('ItemForm', {itemId: props.id})}>
+          onPress={() => props.navigation.navigate({ name: 'Item', params: { itemId: props.id }, merge: false })}
+          onLongPress={() => props.navigation.navigate({ name: 'ItemForm', params: { itemId: props.id }, merge: false })}>
       <Image
         source={{uri: props.image}}
         style={styles.image}
@@ -18,19 +25,19 @@ const ItemCard = (props) => {
         <View style={styles.infoIcon}>
           <Ionicons name="chatbubble"
                   size={10}
-                  color="#34435E"
+                  color={cssConsts.mutedColor}
                   style={[styles.infoIcon, baseStyles.marginRight2]}/>
           <Text style={[baseStyles.fontSize10]}>
             {props.commentsCount}
           </Text>
         </View>
         <View style={styles.infoIcon}>
-          <Ionicons name="star"
+          <Ionicons name={hasScore ? 'star' : 'star-outline'}
                     size={12}
-                    color="#34435E"
+                    color={starColor}
                     style={[styles.infoIcon, baseStyles.marginRight2]}/>
           <Text style={[baseStyles.fontSize10]}>
-            {props.scoreAverage}
+            {hasScore ? formatStarLabel(props.scoreAverage) : '–'}
           </Text>
         </View>
       </View>
@@ -65,7 +72,7 @@ const styles = StyleSheet.create({
   image: {
     width: 120,
     height: 180,
-    borderRadius: 12,
+    borderRadius: cssConsts.cornerRadius,
     marginBottom: 5,
     resizeMode: 'cover'
   },
@@ -74,6 +81,9 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: 2,
     fontWeight: 'bold',
+    width: '100%',
+    minWidth: 120,
+
   },
   subTitle: {
     fontSize: 10,

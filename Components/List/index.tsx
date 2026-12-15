@@ -1,89 +1,67 @@
-import { FlatList, View, Dimensions, ScrollView } from 'react-native';
-import React, { useContext, useEffect, useState } from 'react';
+import { FlatList, View } from 'react-native';
+import React, { useCallback, useContext, useRef, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ItemCard from './ItemCard';
 import baseStyles from '../../baseStyles';
 import AddButton from '../globalComponents/AddButton';
-import firestore from '@react-native-firebase/firestore';
-import {Filter} from '@react-native-firebase/firestore/lib/FirestoreFilter.js'
 import AppLoading from '../../AppLoading';
 import { CategoryContext } from '../../appContexts';
-import { collectionQueryFilterMappingSnapshot } from '../../Utils/firestoreQuery';
+import { listRankedItems } from '../../services/itemService';
 import { SearchBar } from '@rneui/themed';
 import I18n from '../../locales';
 
-
-const windowHeight = Dimensions.get('window').height;
-
-const ItemList = ({navigation}) => {
+const ItemList = ({ navigation }) => {
+  const insets = useSafeAreaInsets();
   const currentCategory = useContext(CategoryContext).currentCategory;
   const [loading, setLoading] = useState(true);
   const [loadingSearch, setLoadingSearch] = useState(false);
   const [items, setItems] = useState([]);
   const [search, setSearch] = useState("");
-  function subscriber (filter) {
-    collectionQueryFilterMappingSnapshot('Items', filter, (querySnapshot) => {
-      if (querySnapshot === null) {
-        setLoadingSearch(false);
-        setLoading(false);
-        return;
-      }
-      const itemList = [];
-      const itemIds = [];
+  const searchRef = useRef(search);
+  const requestId = useRef(0);
+  const categoryOnScreen = useRef(currentCategory);
 
-      querySnapshot.forEach(documentSnapshot => {
-        itemIds.push(documentSnapshot.id);
-        itemList.push({
-          ...documentSnapshot.data(),
-          id: documentSnapshot.id,
-          commentsCount: 0,
-          scoreAverage: 0,
-          author: 'Nicolas Maquiavelo'
-        });
-      });
-      firestore().collection('Comments').get().then(querySnapshot => {
-        querySnapshot.forEach(documentSnapshot => {
-          itemList.map(item => {
-            if (item['id'] === documentSnapshot.data()['itemId']) {
-              item['commentsCount'] += 1;
-              item['scoreAverage'] += documentSnapshot.data()['score'];
-            }
-            return item
-          });
-        });
-      }).finally(() => {
-        itemList.map(item => {
-          item['scoreAverage'] = item['scoreAverage'] / item['commentsCount'];
-          return item
-        });
-        itemList.sort((a, b) => (b['scoreAverage'] * multiplicator(0, b['commentsCount'])) - (a['scoreAverage'] * multiplicator(0, a['commentsCount'])));
-        setItems(itemList);
-        setLoadingSearch(false);
-        setLoading(false);
-      });
-    });
-  };
-
-  
-  const multiplicator = (base, commentsCount) => {
-    if (commentsCount === 0 || commentsCount === 1) {
-      return base + 1;
-    } else {
-      return multiplicator(base + 1/(2**(commentsCount - 1)), commentsCount - 1);
-    }
+  if (categoryOnScreen.current !== currentCategory) {
+    categoryOnScreen.current = currentCategory;
+    searchRef.current = '';
+    setSearch('');
+    setLoading(true);
+  } else {
+    searchRef.current = search;
   }
 
-  useEffect(() => {
-    setLoading(true);
-    console.log('currentCategory', currentCategory);
-    const filter = Filter('category', '==', currentCategory);
-    return subscriber(filter);
+  const loadRankedItems = useCallback((titleSearch = undefined) => {
+    const currentRequest = requestId.current + 1;
+    requestId.current = currentRequest;
+    const request = listRankedItems(currentCategory, titleSearch);
+
+    return request.then((rankedItems) => {
+      if (requestId.current !== currentRequest) {
+        return;
+      }
+      setItems(rankedItems);
+    }).catch((error) => {
+      console.log('error', error);
+    }).finally(() => {
+      if (requestId.current !== currentRequest) {
+        return;
+      }
+      setLoadingSearch(false);
+      setLoading(false);
+    });
   }, [currentCategory]);
 
-  function updateSearch(text: string): void {
+  useFocusEffect(
+    useCallback(() => {
+      loadRankedItems(searchRef.current);
+    }, [loadRankedItems])
+  );
+
+  function searchByTitle(text: string): void {
     setLoadingSearch(true);
     setSearch(text);
-    const filter = Filter.and(Filter('category', '==', currentCategory), Filter('titleLowercase', '>=', text.toLowerCase()), Filter('titleLowercase', '<=', text.toLowerCase() + '\uf8ff'));
-    subscriber(filter);
+    loadRankedItems(text);
   }
 
   if (loading) {
@@ -92,38 +70,42 @@ const ItemList = ({navigation}) => {
         <AppLoading />
       </View>
     );
-  } else {
-    return (
-      <View>
-        <ScrollView style={[baseStyles.softBackground, {minHeight: windowHeight - 100 }]}>
+  }
+
+  const buttonBottom = insets.bottom + 4;
+
+  return (
+    <View style={[baseStyles.softBackground, { flex: 1 }]}>
+      <FlatList
+        style={[baseStyles.softBackground, { flex: 1 }]}
+        contentContainerStyle={{ paddingBottom: buttonBottom + 76 }}
+        data={loadingSearch ? [] : items}
+        keyExtractor={(item) => item.id}
+        numColumns={2}
+        keyboardShouldPersistTaps="handled"
+        ListHeaderComponent={
           <SearchBar
             lightTheme
             placeholder={I18n.t('search')}
-            onChangeText={updateSearch}
+            onChangeText={searchByTitle}
             value={search}
-            containerStyle={[baseStyles.softBackground, {borderWidth: 0}]}
+            containerStyle={[baseStyles.softBackground, { borderWidth: 0 }]}
           />
-          { loadingSearch ? <AppLoading/> : <ScrollView>
-            <FlatList
-              style={[baseStyles.softBackground]}
-              data={ items }
-              numColumns={2}
-              renderItem={({item}) => <ItemCard {...item} navigation={navigation}></ItemCard>}
-            />
-          </ScrollView>
-          }
-        </ScrollView>
-        <View style={[baseStyles.alignCenter, baseStyles.width100, {
-          position: 'absolute',
-          right: 20,
-          top: windowHeight - 150,
-          width: 60,
-          height: 60}]}>
-          <AddButton navigation={navigation}/>
-        </View>
+        }
+        ListEmptyComponent={loadingSearch ? <AppLoading /> : null}
+        renderItem={({ item }) => <ItemCard {...item} navigation={navigation}></ItemCard>}
+      />
+      <View style={{
+        position: 'absolute',
+        right: 16,
+        bottom: buttonBottom,
+        width: 60,
+        height: 60,
+      }}>
+        <AddButton navigation={navigation} />
       </View>
-    )
-  }
+    </View>
+  );
 }
 
 export default ItemList;
