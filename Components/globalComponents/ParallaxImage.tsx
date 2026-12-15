@@ -1,12 +1,12 @@
 import React from 'react';
-import { Dimensions, StyleSheet } from 'react-native';
+import { Dimensions, StyleSheet, View } from 'react-native';
 import Animated, { interpolate, useAnimatedStyle, useScrollViewOffset } from 'react-native-reanimated';
 
 const windowWidth = Dimensions.get('window').width;
 const imageHeight = 500;
 
-// This component needs to be used alongside a ScrollView component to work properly
-// The scrollRef prop is the reference to the ScrollView component
+// Must sit inside the ScrollView that owns scrollRef.
+// Pulling down (negative offset) zooms the image. Scrolling up moves it slower than the page, which is the parallax.
 const ParallaxImage = (props) => {
   const scrollOffset = useScrollViewOffset(props['scrollRef']);
   const imageAnimatedStyle = useAnimatedStyle(() => {
@@ -30,22 +30,30 @@ const ParallaxImage = (props) => {
     ]}
   }); 
 
-  if (props['image'] === undefined || props['image'] === '') {
-    return 
+  if (props['image'] === '' || props['image'] === undefined) {
+    return null;
   }
   return (
-    <Animated.Image 
-          style={[styles.parallax, imageAnimatedStyle]}
-          source={{uri: props['image']}}/>
+    <View style={styles.frame}>
+      <Animated.Image
+        style={[styles.parallax, imageAnimatedStyle]}
+        source={{ uri: props['image'] }}
+      />
+      {props.children}
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
+  frame: {
+    width: windowWidth,
+    height: imageHeight,
+    overflow: 'hidden',
+    marginBottom: 10,
+  },
   parallax: {
     width: windowWidth,
     height: imageHeight,
-    zIndex: -1,
-    marginBottom: 10,
   },
 });
 

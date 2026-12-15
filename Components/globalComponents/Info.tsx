@@ -2,9 +2,10 @@ import PropTypes from 'prop-types';
 import React from 'react';
 import { StyleSheet, View, Text } from 'react-native';
 import baseStyles from '../../baseStyles'
+import cssConsts from '../../cssConsts'
 
-const ItemTitle = (props) => {
-    const InfoListText = props.infoFields.map(infoField => (
+const Info = (props) => {
+    const infoLines = props.infoFields.map(infoField => (
     <Text key={infoField['name']} style={[baseStyles.greyColor, baseStyles.marginRight5]}>
         <View style={styles.separatingBar}/>
         {infoField['icon']} {infoField['value']} {infoField['name']}
@@ -13,17 +14,13 @@ const ItemTitle = (props) => {
 
   return (
     <View style={[baseStyles.softBackground, styles.info]}>
-      <Text style={[baseStyles.greyColor, baseStyles.marginRight5, baseStyles.marginLeft5]}>
-        {props.createdAt}
-      </Text>
-      {InfoListText}
+      {infoLines}
     </View>
   );
 }
 
-ItemTitle.propTypes = {
-  infoFields: PropTypes.array,
-  createdAt: PropTypes.string.isRequired,
+Info.propTypes = {
+  infoFields: PropTypes.array
 };
 
 const styles = StyleSheet.create({
@@ -37,8 +34,8 @@ const styles = StyleSheet.create({
   separatingBar: {
     width: 1,
     height: 10,
-    backgroundColor: '#afafaa',
+    backgroundColor: cssConsts.greyColor,
   }
 });
 
-export default ItemTitle;
+export default Info;
