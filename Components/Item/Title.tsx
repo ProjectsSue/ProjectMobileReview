@@ -1,20 +1,49 @@
-import PropTypes from 'prop-types'; 
+import PropTypes from 'prop-types';
 import React from 'react';
-import { Dimensions, StyleSheet, View, Text } from 'react-native';
-import baseStyles from '../../baseStyles'
+import { StyleSheet, View, Text } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
-const windowWidth = Dimensions.get('window').width;
+const formatScore = (scoreAverage) => {
+  if (scoreAverage === null || scoreAverage === undefined || Number.isNaN(scoreAverage)) {
+    return '0';
+  }
+  const rounded = Math.round(Number(scoreAverage) * 10) / 10;
+  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+};
 
 const ItemTitle = (props) => {
+  const onCover = props.onCover;
+
   return (
-    <View style={baseStyles.whiterBackground}>
-      <Text style={styles.mainTitle}>
+    <View style={onCover ? styles.coverBar : styles.plainBar}>
+      <Text style={[styles.title, onCover ? styles.coverText : styles.plainText]}>
         {props.title}
       </Text>
-      <Text style={[styles.author, baseStyles.greyColor]}>
+      <Text style={[styles.author, onCover ? styles.coverAuthor : styles.plainAuthor]}>
         {props.author}
       </Text>
-      <View style={[baseStyles.marginLeft25, baseStyles.marginRight25, styles.separatingBarLong]}/>
+      <View style={styles.stats}>
+        <View style={styles.stat}>
+          <Ionicons
+            name="chatbubble"
+            size={14}
+            color={onCover ? '#FFFFFF' : '#141619'}
+          />
+          <Text style={[styles.statText, onCover ? styles.coverText : styles.plainText]}>
+            {props.commentsCount}
+          </Text>
+        </View>
+        <View style={styles.stat}>
+          <Ionicons
+            name="star"
+            size={14}
+            color={onCover ? '#FFFFFF' : '#141619'}
+          />
+          <Text style={[styles.statText, onCover ? styles.coverText : styles.plainText]}>
+            {formatScore(props.scoreAverage)}
+          </Text>
+        </View>
+      </View>
     </View>
   );
 }
@@ -22,28 +51,70 @@ const ItemTitle = (props) => {
 ItemTitle.propTypes = {
   title: PropTypes.string.isRequired,
   author: PropTypes.string.isRequired,
+  commentsCount: PropTypes.number,
+  scoreAverage: PropTypes.number,
+  onCover: PropTypes.bool,
 };
 
 const styles = StyleSheet.create({
-  /* Main title */
-  mainTitle: {
-    fontSize: 24,
-    textAlign: 'center',
-    marginBottom: 5,
-    fontWeight: 'bold',
+  coverBar: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(20, 22, 25, 0.55)',
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 14,
+    alignItems: 'flex-end',
+  },
+  plainBar: {
+    width: '100%',
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 14,
+    alignItems: 'flex-end',
+  },
+  title: {
+    fontSize: 16,
+    fontWeight: '600',
+    textAlign: 'right',
+    alignSelf: 'stretch',
   },
   author: {
-    fontSize: 12,
-    textAlign: 'center',
-    marginBottom: 20,
+    fontSize: 16,
+    fontWeight: '400',
+    textAlign: 'right',
+    alignSelf: 'stretch',
+    marginTop: 2,
+    opacity: 0.8,
   },
-  separatingBarLong: {
-    width: windowWidth - 50,
-    height: 1,
-    backgroundColor: '#afafaa',
-    marginBottom: 20,
-    marginLeft: 25,
-  }
+  coverText: {
+    color: '#FFFFFF',
+  },
+  plainText: {
+    color: '#141619',
+  },
+  coverAuthor: {
+    color: '#FFFFFF',
+  },
+  plainAuthor: {
+    color: '#141619',
+  },
+  stats: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 8,
+    gap: 14,
+  },
+  stat: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  statText: {
+    fontSize: 14,
+    marginLeft: 4,
+  },
 });
 
 export default ItemTitle;

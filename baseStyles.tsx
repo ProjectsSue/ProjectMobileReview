@@ -19,10 +19,13 @@ export default StyleSheet.create({
     position: 'absolute',
   },
   greyColor: {
-    color: '#afafaa'
+    color: cssConsts.greyColor
   },
   marginTop10: {
     marginTop: 10,
+  },
+  marginTop25: {
+    marginTop: 25,
   },
   marginBottom5: {
     marginBottom: 5,
@@ -65,12 +68,12 @@ export default StyleSheet.create({
   },
   card: {
     backgroundColor: '#fff',
-    borderRadius: 5,
+    borderRadius: cssConsts.cornerRadius,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 3.84,
-    elevation: 5,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.08,
+    shadowRadius: 10,
+    elevation: 2,
   },
   minorTitle: {
     fontSize: 13,
@@ -91,6 +94,9 @@ export default StyleSheet.create({
   alignCenter: {
     alignItems: 'center',
   },
+  selfCenter: {
+    alignSelf: 'center',
+  },
   justifyCenter: {
     justifyContent: 'center',
   },
@@ -103,10 +109,9 @@ export default StyleSheet.create({
   image: {
     width: 120,
     height: 180,
-    borderRadius: 12,
     borderColor: '#000',
     borderWidth: 10,
-    borderRadius: 10,
+    borderRadius: cssConsts.cornerRadius,
   },
   imageLogo: {
     width: 180,
@@ -118,7 +123,7 @@ export default StyleSheet.create({
   inputForm: {
     width: '90%',
     alignSelf: 'center',
-    borderRadius: 10,
+    borderRadius: cssConsts.cornerRadius,
     marginBottom: 10,
   },
   titleForm: {

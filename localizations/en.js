@@ -1,6 +1,7 @@
 export const en = {
   review: 'review',
   score: 'score',
+  scoreHint: 'Tap a star. The left half counts as half a star. Tap the same spot again to clear it.',
   bookAddReviewButton: 'Write your Review',
   book: {
     navbar: 'Books',
@@ -15,7 +16,8 @@ export const en = {
       titlePlaceholder: 'Add the name of the book',
       creatorPlaceholder: 'Add the author of the book',
       imagePlaceholder: 'Enter the URL of the book cover',
-      addItem: 'Create new Book!'
+      addItem: 'Create new Book!',
+      updateItem: 'Update Book!'
     },
     reviewForm: {
       reviewPlaceholder: 'Write your review of the book here',
@@ -34,7 +36,8 @@ export const en = {
       titlePlaceholder: 'Add the name of the movie',
       creatorPlaceholder: 'Add the director of the movie',
       imagePlaceholder: 'Enter the URL of the movie poster',
-      addItem: 'Create new Movie!'
+      addItem: 'Create new Movie!',
+      updateItem: 'Update Movie!'
     },
     reviewForm: {
       reviewPlaceholder: 'Write your review of the movie here',
@@ -53,13 +56,20 @@ export const en = {
       titlePlaceholder: 'Add the name of the game',
       creatorPlaceholder: 'Add the developer of the game',
       imagePlaceholder: 'Enter the URL of the game cover',
-      addItem: 'Create new Game!'
+      addItem: 'Create new Game!',
+      updateItem: 'Update Game!'
     },
     reviewForm: {
       reviewPlaceholder: 'Write your review of the game here',
     },
   },
+  profileForm: {
+    name: 'Name',
+    profilePicture: 'Profile Image',
+    update: 'Update Profile'
+  },
   addReview: 'Add your Review!',
+  updateReview: 'Update your Review!',
   spoilersTag: 'Has spoilers',
   anonymousTag: 'Anonymous',
   hiddenTag: 'Hidden',
@@ -67,4 +77,10 @@ export const en = {
   SignUp: 'Sign Up',
   email: 'email',
   password: 'password',
+  editProfile: 'Edit Profile',
+  profileEditor: 'Profile Editor',
+  spoilersFilter: 'Show Spoilers',
+  seeMore: 'See more',
+  seeLess: 'See less',
+  search: 'Search...',
 }

@@ -1,6 +1,7 @@
 import 'react-native-gesture-handler';
-import { View, StyleSheet } from 'react-native';
-import React, { useEffect, useState, createContext } from 'react';
+import { View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import React, { useEffect, useState } from 'react';
 import AppLoading from './AppLoading';
 import DrawerNavigator from './DrawerNavigator';
 import { NavigationContainer } from '@react-navigation/native';
@@ -9,51 +10,91 @@ import { firebaseAuth } from './firebaseConfig';
 import Login from './screens/login';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import baseStyles from './baseStyles';
-import { UserContext, CategoryContext } from './appContexts';
-import { singleQuery } from './Utils/firestoreQuery';
+import { UserContext, CategoryContext, ProfilePictureContext } from './appContexts';
+import { getUser } from './services/userService';
+import { getProfilePictureUrl } from './services/imageStorage';
 
 const Stack = createNativeStackNavigator();
 
+const AppProviders = ({ user, profilePicture, setProfilePicture, currentCategory, setCurrentCategory, children }) => (
+  <ProfilePictureContext.Provider value={{ profilePicture, setProfilePicture }}>
+    <UserContext.Provider value={user}>
+      <CategoryContext.Provider value={{ currentCategory, setCurrentCategory }}>
+        {children}
+      </CategoryContext.Provider>
+    </UserContext.Provider>
+  </ProfilePictureContext.Provider>
+);
+
 const App = () => {
-  const [loading, setLoading] = useState(false);
+  // The saved session is read from device storage before the first auth callback.
+  // Keep the loader up until that read finishes, so a returning user never sees the login form.
+  const [loading, setLoading] = useState(true);
   const [user, setUser] = useState(undefined);
+  const [profilePicture, setProfilePicture] = useState(undefined);
   const [currentCategory, setCurrentCategory] = useState('book');
-    useEffect(() => {
-      const unsubscribe = onAuthStateChanged(firebaseAuth, async (user) => {
-        singleQuery('Users', user.uid).then((firestoreUser) => {
-          setUser(firestoreUser);
-          setLoading(false);
-        });
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(firebaseAuth, (authUser) => {
+      if (!authUser) {
+        setUser(undefined);
+        setProfilePicture(undefined);
+        setLoading(false);
+        return;
+      }
+
+      getProfilePictureUrl(authUser.uid).then((url) => {
+        if (url) {
+          setProfilePicture(url);
+        }
       });
-      return unsubscribe;
-    }, []);
+
+      getUser(authUser.uid).then((profile) => {
+        // A missing Users document is still a signed-in session. Screens read the auth uid as id.
+        setUser(profile ?? { id: authUser.uid });
+      }).catch((error) => {
+        console.log('error', error);
+        setUser({ id: authUser.uid });
+      }).finally(() => {
+        setLoading(false);
+      });
+    });
+    return unsubscribe;
+  }, []);
+
   if (loading) {
     return (
-      <NavigationContainer>
-        <View style={baseStyles.softBackground}>
-          <AppLoading />
-        </View>
-      </NavigationContainer>
-    );
-  } else {
-    return (
-      <NavigationContainer>
-          { user ? <UserContext.Provider value={user}><CategoryContext.Provider value={{currentCategory, setCurrentCategory}}><DrawerNavigator/></CategoryContext.Provider></UserContext.Provider>:
-            <Stack.Navigator initialRouteName='Login'>
-              <Stack.Screen name='Login' component={Login}/>
-            </Stack.Navigator>
-          }
-      </NavigationContainer>
+      <SafeAreaProvider>
+        <NavigationContainer>
+          <View style={baseStyles.softBackground}>
+            <AppLoading />
+          </View>
+        </NavigationContainer>
+      </SafeAreaProvider>
     );
   }
-}
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-  }
-});
+  return (
+    <SafeAreaProvider>
+      <NavigationContainer>
+        {user ? (
+          <AppProviders
+            user={user}
+            profilePicture={profilePicture}
+            setProfilePicture={setProfilePicture}
+            currentCategory={currentCategory}
+            setCurrentCategory={setCurrentCategory}
+          >
+            <DrawerNavigator />
+          </AppProviders>
+        ) : (
+          <Stack.Navigator initialRouteName='Login'>
+            <Stack.Screen name='Login' component={Login} />
+          </Stack.Navigator>
+        )}
+      </NavigationContainer>
+    </SafeAreaProvider>
+  );
+}
 
 export default App;

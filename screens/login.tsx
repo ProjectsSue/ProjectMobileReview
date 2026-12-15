@@ -1,35 +1,41 @@
 import React, { useState } from 'react';
-import { Pressable, View, Text, Image, TextInput, ActivityIndicator, KeyboardAvoidingView } from 'react-native';
+import { View, Image, TextInput, ActivityIndicator, KeyboardAvoidingView } from 'react-native';
 import { firebaseAuth } from '../firebaseConfig';
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signInWithPopup } from 'firebase/auth';
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
 import baseStyles from '../baseStyles';
 import I18n from '../locales';
 import MainButton from '../Components/globalComponents/MainButton';
-// import SignInGoogle from '../Components/Auth';
+import { createUserProfile } from '../services/userService';
 
 const Login = () => {
-  const auth = firebaseAuth;
-
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleLogin = () => {
+  const signIn = () => {
     setLoading(true);
-    signInWithEmailAndPassword(auth, email, password)
+    signInWithEmailAndPassword(firebaseAuth, email, password)
+      .then(() => {
+        console.log('Logged in');
+      })
       .catch((error) => {
-        console.log(error);
+        console.log('Error', error);
       })
       .finally(() => {
         setLoading(false);
       });
   };
 
-  const handleSignUp = () => {
+  const signUp = () => {
     setLoading(true);
-    createUserWithEmailAndPassword(auth, email, password)
-      .then(() => {
+    createUserWithEmailAndPassword(firebaseAuth, email, password)
+      .then((result) => {
         setLoading(false);
+        createUserProfile(result.user.uid, email).then(() => {
+          console.log('User added!');
+        }).catch((error) => {
+          console.log('Error adding user: ', error);
+        });
       })
       .catch((error) => {
         console.log(error);
@@ -41,24 +47,24 @@ const Login = () => {
 
   return (
     <View style={[baseStyles.softBackground, baseStyles.flexColumn, baseStyles.alignCenter]}>
-      <Image source={require('../assets/login-penguin.png')} style={[baseStyles.imageLogo, baseStyles.marginTop10]}/>
-      <KeyboardAvoidingView behavior='padding'>
-        <TextInput style={[baseStyles.inputForm, baseStyles.marginTop10, {padding: 10, minWidth: 250}, baseStyles.darkerBackground,]}
+      <Image source={require('../assets/login-penguin.png')} style={[baseStyles.imageLogo, baseStyles.marginTop10]} />
+      <KeyboardAvoidingView behavior='padding' style={baseStyles.width100}>
+        <TextInput style={[baseStyles.inputForm, baseStyles.marginTop10, { padding: 10 }, baseStyles.darkerBackground]}
           placeholder={I18n.t('email')}
           value={email}
           onChangeText={setEmail}
         />
-        <TextInput style={[baseStyles.inputForm, {padding: 10, minWidth: 250}, baseStyles.darkerBackground,]}
+        <TextInput style={[baseStyles.inputForm, { padding: 10 }, baseStyles.darkerBackground]}
           placeholder={I18n.t('password')}
           value={password}
           onChangeText={setPassword}
           secureTextEntry
         />
-        {loading ? <ActivityIndicator size='large' color='#0000ff'/> :
-        <View style={[baseStyles.flexRow]}>
-          <MainButton title={I18n.t('logIn')} color='#141619' onPress={handleLogin} style={[{width: '50%'}]}/>
-          <MainButton title={I18n.t('SignUp')} color='#141619' onPress={handleSignUp} style={[{width: '50%'}]}/>
-        </View>
+        {loading ? <ActivityIndicator size='large' color='#0000ff' /> :
+          <>
+            <MainButton title={I18n.t('logIn')} color='#141619' onPress={signIn} />
+            <MainButton title={I18n.t('SignUp')} color='#141619' onPress={signUp} />
+          </>
         }
       </KeyboardAvoidingView>
     </View>

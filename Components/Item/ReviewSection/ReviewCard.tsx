@@ -1,76 +1,168 @@
 import PropTypes from 'prop-types'; 
-import React, { useState } from 'react';
-import { StyleSheet, Image, LayoutChangeEvent, View, Text } from 'react-native';
+import React, { useContext, useState } from 'react';
+import { StyleSheet, Image, View, Text, Alert, Pressable, LayoutAnimation, Platform, UIManager } from 'react-native';
 import baseStyles from '../../../baseStyles';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import cssConsts from '../../../cssConsts';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import I18n from '../../../locales';
+import { CategoryContext, UserContext } from '../../../appContexts';
+import { deleteComment } from '../../../services/commentService';
+import StarScore from '../../globalComponents/StarScore';
+
+const PREVIEW_LINES = 3;
+const BODY_PADDING = 15;
+
+if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
 
 const ReviewCard = (props) => {
-  const [expandedHeight, setExpandedHeight] = useState(0);
+  const user = useContext(UserContext);
+  const category = useContext(CategoryContext)?.currentCategory;
+  const accent = cssConsts[`${category}Color`] ?? cssConsts.mutedColor;
   const [expanded, setExpanded] = useState(false);
-  const animatedHeight = useSharedValue(0);
+  const [lineCount, setLineCount] = useState(0);
+  const [textWidth, setTextWidth] = useState(0);
+  const reviewPicture = props.review.anonymous ? '../../../assets/profile_picture_default.jpeg' : props.review.authorPicture;
+  const reviewAuthor = props.review.anonymous ? I18n.t('anonymousTag') : props.review.authorName;
+  const comment = props.review.comment ?? '';
+  const overflows = lineCount > PREVIEW_LINES;
+  const collapsed = !expanded && (lineCount === 0 || overflows);
 
-  const onLayout = (event: LayoutChangeEvent) => {
-    const onLayoutHeight = event.nativeEvent.layout.height;
+  const toggleComment = () => {
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    setExpanded((open) => !open);
+  };
 
-    if (onLayoutHeight > 0 && expandedHeight !== onLayoutHeight) {
-      setExpandedHeight(onLayoutHeight);
+  const measureBody = (event) => {
+    const nextWidth = Math.round(event.nativeEvent.layout.width - BODY_PADDING * 2);
+    if (nextWidth > 0 && nextWidth !== textWidth) {
+      setTextWidth(nextWidth);
     }
   };
 
-  const collapsableStyle = useAnimatedStyle(() => {
-    animatedHeight.value = expanded ? withTiming(expandedHeight) : withTiming(38);
-
-    return {
-      height: animatedHeight.value,
-    };
-  }, [expanded, expandedHeight]);
-  
-const ExpandIcon = () => {
-    if (expandedHeight > 35) {
+  const EditIcon = () => {
+    if (props.review.userId === user.id) {
       return (
-        <View style={[styles.icon]}>
-          <Ionicons name={expanded ? "chevron-up-outline" : "chevron-down-outline" }
-                    onPress={() => setExpanded(!expanded)}
+        <Ionicons name={"create-outline" }
+                    onPress={() => props.navigation.navigate({ name: 'CommentForm', params: { commentId: props.review.id, itemId: props.review.itemId }, merge: false })}
                     size={16}
-                    color="grey"
-                    style={[baseStyles.marginRight10]}/>
-        </View>
+                    style={[baseStyles.marginRight10]}
+                    color={cssConsts.quietColor}/>
       )
     }
   }
-  return (
-    <Animated.View style={[baseStyles.whiterBackground, baseStyles.card, styles.cardList, { overflow: "hidden" }]}>
-      <View style={[baseStyles.flexRow, baseStyles.alignCenter]}>
-        <Image style={styles.authorPicture} source={{uri: props.review.authorPicture}}/>
-        <View style={[baseStyles.flexColumn, baseStyles.justifyCenter]}>
-          <Text style={[baseStyles.minorTitle]}>
-            {props.review.author}
-          </Text>
-          <Text style={[baseStyles.minorSubtitle, baseStyles.greyColor]}>
-            {I18n.t('score')} {props.review.score}
-          </Text>
-        </View>
-        <ExpandIcon/>
+
+  const DeleteIcon = () => {
+    if (props.review.userId === user.id) {
+      return (
+        <Ionicons name={"trash-outline" }
+                    onPress={() => confirmDeleteReview()}
+                    size={16}
+                    style={[baseStyles.marginRight10]}
+                    color="red"/>
+      )
+    }
+  }
+      
+  const ReviewIcons = () => {
+    return (
+      <View style={[styles.icon, baseStyles.flexRow]}>
+        <EditIcon/>
+        <DeleteIcon/>
       </View>
-      <Animated.View style={[collapsableStyle, styles.overflow]}>
-        <Text style={[baseStyles.marginLeft15, baseStyles.marginRight15, baseStyles.paddingBottom10, baseStyles.absolute]} onLayout={onLayout}>
-          {props.review.comment}
+    )
+  }
+
+  const confirmDeleteReview = () => {
+    Alert.alert('Delete Review', 'Are you sure you want to delete this review?', [
+      {
+        text: 'Cancel',
+        style: 'cancel',
+      },
+      {text: 'Delete', onPress: () => deleteReview(props.review.id)},
+    ]);
+  }
+
+  function deleteReview(reviewId) {
+    deleteComment(reviewId).then(() => {
+      console.log('Review deleted', reviewId);
+    }).catch((error) => {
+      console.log('Error deleting review', error);
+    });
+  }
+
+  return (
+    <View style={[baseStyles.whiterBackground, baseStyles.card, styles.cardList]}>
+      <View style={[baseStyles.flexRow, baseStyles.alignCenter]}>
+        <Image style={styles.authorPicture} source={{ uri: reviewPicture }}/>
+        <View style={[baseStyles.flexColumn, baseStyles.justifyCenter, styles.author]}>
+          <Text style={[baseStyles.minorTitle]}>
+            {reviewAuthor}
+          </Text>
+          <StarScore score={props.review.score} size={14} showValue valueSuffix=" / 5" />
+        </View>
+        <ReviewIcons/>
+      </View>
+      <Pressable
+        style={({ pressed }) => [styles.body, pressed && overflows && styles.pressed]}
+        onLayout={measureBody}
+        onPress={toggleComment}
+        disabled={!overflows}
+        accessibilityRole={overflows ? 'button' : undefined}
+        accessibilityState={overflows ? { expanded } : undefined}
+      >
+        <Text
+          style={styles.comment}
+          numberOfLines={collapsed ? PREVIEW_LINES : undefined}
+          ellipsizeMode="tail"
+        >
+          {comment}
         </Text>
-      </Animated.View>
-    </Animated.View>
+        {overflows && (
+          <View style={styles.moreRow}>
+            <Text style={[styles.more, { color: accent }]}>
+              {expanded ? I18n.t('seeLess') : I18n.t('seeMore')}
+            </Text>
+            <Ionicons
+              name={expanded ? 'chevron-up' : 'chevron-down'}
+              size={16}
+              color={accent}
+            />
+          </View>
+        )}
+        {textWidth > 0 && (
+          <Text
+            style={[styles.measure, { width: textWidth }]}
+            accessible={false}
+            accessibilityElementsHidden
+            importantForAccessibility="no"
+            pointerEvents="none"
+            onTextLayout={(event) => {
+              const next = event.nativeEvent.lines.length;
+              if (next !== lineCount) {
+                setLineCount(next);
+              }
+            }}
+          >
+            {comment}
+          </Text>
+        )}
+      </Pressable>
+    </View>
   );
 }
 
 ReviewCard.propTypes = {
   review: PropTypes.shape({
-    id: PropTypes.number,
+    id: PropTypes.string,
     authorName: PropTypes.string,
     authorPicture: PropTypes.string,
+    anonymous: PropTypes.bool,
     score: PropTypes.number,
-    comment: PropTypes.string,
+    comment: PropTypes.string
   }),
+  navigation: PropTypes.object
 };
 
 const styles = StyleSheet.create({
@@ -84,14 +176,46 @@ const styles = StyleSheet.create({
     marginBottom: 10,
     width: '90%',
   },
+  author: {
+    flexShrink: 1,
+  },
   icon: {
     alignSelf: 'center',
     justifyContent: 'flex-end',
     flexGrow: 1,
     alignItems: 'flex-end',
   },
-  overflow: {
-    overflow: 'hidden',
+  body: {
+    paddingHorizontal: BODY_PADDING,
+    paddingBottom: 14,
+  },
+  pressed: {
+    opacity: 0.65,
+  },
+  comment: {
+    marginTop: 2,
+    fontSize: 16,
+    lineHeight: 24,
+    color: '#1a1a1a',
+  },
+  moreRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    marginTop: 6,
+    gap: 2,
+  },
+  more: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  measure: {
+    position: 'absolute',
+    opacity: 0,
+    left: BODY_PADDING,
+    top: 0,
+    fontSize: 16,
+    lineHeight: 24,
   },
 });
 

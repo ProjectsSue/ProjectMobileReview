@@ -1,6 +1,7 @@
 export const es = {
   review: 'comentario',
   score: 'puntuación',
+  scoreHint: 'Toca una estrella. La mitad izquierda cuenta como media. Toca otra vez la misma para quitarla.',
   bookAddReviewButton: 'Escribe tu Comentario',
   book: {
     navbar: 'Libros',
@@ -15,7 +16,8 @@ export const es = {
       titlePlaceholder: 'Añade el nombre del libro',
       creatorPlaceholder: 'Añade el autor del libro',
       imagePlaceholder: 'Introduce la URL de la portada del libro',
-      addItem: '¡Crear nuevo libro!'
+      addItem: '¡Crear nuevo libro!',
+      updateItem: '¡Actualizar libro!'
     },
     reviewForm: {
       reviewPlaceholder: 'Escribe tu comentario del libro aquí',
@@ -34,7 +36,8 @@ export const es = {
       titlePlaceholder: 'Añade el nombre de la película',
       creatorPlaceholder: 'Añade el director de la película',
       imagePlaceholder: 'Introduce la URL del póster de la película',
-      addItem: '¡Crear nueva película!'
+      addItem: '¡Crear nueva película!',
+      updateItem: '¡Actualizar película!',
     },
     reviewForm: {
       reviewPlaceholder: 'Escribe tu comentario de la película aquí',
@@ -53,13 +56,20 @@ export const es = {
       titlePlaceholder: 'Añade el nombre del juego',
       creatorPlaceholder: 'Añade el desarrollador del juego',
       imagePlaceholder: 'Introduce la URL de la portada del juego',
-      addItem: '¡Crear nuevo juego!'
+      addItem: '¡Crear nuevo juego!',
+      updateItem: '¡Actualizar juego!'
     },
     reviewForm: {
       reviewPlaceholder: 'Escribe tu comentario del juego aquí',
     },
   },
+  profileForm: {
+    name: 'Nombre',
+    profilePicture: 'Imagen de Perfil',
+    update: 'Actualizar Perfil'
+  },
   addReview: '¡Añade tu Comentario!',
+  updateReview: '¡Actualiza tu Comentario!',
   spoilersTag: 'Tiene spoilers',
   anonymousTag: 'Anónimo',
   hiddenTag: 'Oculto',
@@ -67,4 +77,10 @@ export const es = {
   SignUp: 'Registrarse',
   email: 'email',
   password: 'contraseña',
+  editProfile: 'Editar Perfil',
+  profileEditor: 'Editor de Perfil',
+  spoilersFilter: 'Mostrar Spoilers',
+  seeMore: 'Ver más',
+  seeLess: 'Ver menos',
+  search: 'Buscar...',
 }

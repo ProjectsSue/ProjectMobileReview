@@ -1,67 +1,68 @@
-import { FlatList, View, Text } from 'react-native';
-import React, { useContext, useEffect, useState } from 'react';
+import { FlatList, View } from 'react-native';
+import React, { useCallback, useContext, useRef, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ItemCard from './ItemCard';
 import baseStyles from '../../baseStyles';
 import AddButton from '../globalComponents/AddButton';
-import firestore from '@react-native-firebase/firestore';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import AppLoading from '../../AppLoading';
 import { CategoryContext } from '../../appContexts';
+import { listRankedItems } from '../../services/itemService';
+import { SearchBar } from '@rneui/themed';
+import I18n from '../../locales';
 
-
-
-
-const ItemList = ({navigation}) => {
-  const [loading, setLoading] = useState(true);
-  const [items, setItems] = useState([]);
-  // AsyncStorage.getItem('@user').then((response) => {
-  //   const sessionUser =  response != null ? JSON.parse(response) : null;
-  //   setLoading(false);
-  // });
+const ItemList = ({ navigation }) => {
+  const insets = useSafeAreaInsets();
   const currentCategory = useContext(CategoryContext).currentCategory;
+  const [loading, setLoading] = useState(true);
+  const [loadingSearch, setLoadingSearch] = useState(false);
+  const [items, setItems] = useState([]);
+  const [search, setSearch] = useState("");
+  const searchRef = useRef(search);
+  const requestId = useRef(0);
+  const categoryOnScreen = useRef(currentCategory);
 
-  useEffect(() => {
-    const subscriber = firestore()
-      .collection('Items')
-      .where('category', '==', currentCategory)
-      .onSnapshot(querySnapshot => {
-        const itemList = [];
-        const itemIds = [];
-  
-        querySnapshot.forEach(documentSnapshot => {
-          itemIds.push(documentSnapshot.id);
-          itemList.push({
-            ...documentSnapshot.data(),
-            id: documentSnapshot.id,
-            commentsCount: 0,
-            scoreAverage: 0,
-            author: 'Nicolas Maquiavelo'
-          });
-        });
-        firestore().collection('Comments').get().then(querySnapshot => {
-          querySnapshot.forEach(documentSnapshot => {
-            itemList.map(item => {
-              if (item['id'] === documentSnapshot.data()['itemId']) {
-                item['commentsCount'] += 1;
-                item['scoreAverage'] += documentSnapshot.data()['score'];
-              }
-              return item
-            });
-          });
-        }).finally(() => {
-          itemList.map(item => {
-            item['scoreAverage'] = item['scoreAverage'] / item['commentsCount'];
-            return item
-          });
-          setItems(itemList);
-          setLoading(false);
-        });
-      });
-  
-    // Unsubscribe from events when no longer in use
-    return () => subscriber();
+  if (categoryOnScreen.current !== currentCategory) {
+    categoryOnScreen.current = currentCategory;
+    searchRef.current = '';
+    setSearch('');
+    setLoading(true);
+  } else {
+    searchRef.current = search;
+  }
+
+  const loadRankedItems = useCallback((titleSearch = undefined) => {
+    const currentRequest = requestId.current + 1;
+    requestId.current = currentRequest;
+    const request = listRankedItems(currentCategory, titleSearch);
+
+    return request.then((rankedItems) => {
+      if (requestId.current !== currentRequest) {
+        return;
+      }
+      setItems(rankedItems);
+    }).catch((error) => {
+      console.log('error', error);
+    }).finally(() => {
+      if (requestId.current !== currentRequest) {
+        return;
+      }
+      setLoadingSearch(false);
+      setLoading(false);
+    });
   }, [currentCategory]);
 
+  useFocusEffect(
+    useCallback(() => {
+      loadRankedItems(searchRef.current);
+    }, [loadRankedItems])
+  );
+
+  function searchByTitle(text: string): void {
+    setLoadingSearch(true);
+    setSearch(text);
+    loadRankedItems(text);
+  }
 
   if (loading) {
     return (
@@ -69,19 +70,42 @@ const ItemList = ({navigation}) => {
         <AppLoading />
       </View>
     );
-  } else {
-    return (
-      <View style={baseStyles.softBackground}>
-        <FlatList
-          style={baseStyles.softBackground}
-          data={ items }
-          numColumns={2}
-          renderItem={({item}) => <ItemCard {...item} navigation={navigation}></ItemCard>}
-        />
-        <AddButton navigation={navigation}/>
-      </View>
-    )
   }
+
+  const buttonBottom = insets.bottom + 4;
+
+  return (
+    <View style={[baseStyles.softBackground, { flex: 1 }]}>
+      <FlatList
+        style={[baseStyles.softBackground, { flex: 1 }]}
+        contentContainerStyle={{ paddingBottom: buttonBottom + 76 }}
+        data={loadingSearch ? [] : items}
+        keyExtractor={(item) => item.id}
+        numColumns={2}
+        keyboardShouldPersistTaps="handled"
+        ListHeaderComponent={
+          <SearchBar
+            lightTheme
+            placeholder={I18n.t('search')}
+            onChangeText={searchByTitle}
+            value={search}
+            containerStyle={[baseStyles.softBackground, { borderWidth: 0 }]}
+          />
+        }
+        ListEmptyComponent={loadingSearch ? <AppLoading /> : null}
+        renderItem={({ item }) => <ItemCard {...item} navigation={navigation}></ItemCard>}
+      />
+      <View style={{
+        position: 'absolute',
+        right: 16,
+        bottom: buttonBottom,
+        width: 60,
+        height: 60,
+      }}>
+        <AddButton navigation={navigation} />
+      </View>
+    </View>
+  );
 }
 
 export default ItemList;
